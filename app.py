@@ -52,9 +52,11 @@ def chat():
 
         return jsonify({"reply": response.text})
 
-    except Exception as e:
-        return jsonify({"reply": "Sorry, something went wrong. Please try again."}), 500
-
+      except Exception as e:
+    print("GEMINI API ERROR:", repr(e))
+    return jsonify({
+        "reply": "Sorry, something went wrong. Please try again."
+    }), 500
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=False)
