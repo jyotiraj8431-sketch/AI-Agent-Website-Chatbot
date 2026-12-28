@@ -1,19 +1,13 @@
 
 import os
 from flask import Flask, render_template, request, jsonify
-import google.generativeai as genai
+from google import genai
 
 app = Flask(__name__)
 
-# Gemini API Configuration
 API_KEY = os.environ.get("GEMINI_API_KEY")
 
-if API_KEY:
-    genai.configure(api_key=API_KEY)
-
-# Gemini Model
-model = genai.GenerativeModel("gemini-3.5-flash-lite")
-
+client = genai.Client(api_key=API_KEY) if API_KEY else None
 
 @app.route("/")
 def home():
@@ -23,24 +17,22 @@ def home():
 @app.route("/chat", methods=["POST"])
 def chat():
     try:
-        if not API_KEY:
+        if not client:
             return jsonify({
-                "reply": "Gemini API Key is missing.",
-                "response": "Gemini API Key is missing."
+                "reply": "Gemini API Key is missing."
             }), 500
 
         data = request.get_json(silent=True) or {}
-        user_message = data.get("message", "")
+        message = data.get("message", "").strip()
 
-        if not user_message:
+        if not message:
             return jsonify({
-                "reply": "Please enter a message.",
-                "response": "Please enter a message."
+                "reply": "Please enter a message."
             }), 400
 
         prompt = f"""
-        You are a helpful AI shopping assistant
-        for Tech Store.
+        You are a friendly AI shopping assistant
+        for TechStore.
 
         Help customers with:
         - Mobiles
@@ -49,27 +41,25 @@ def chat():
         - Computers
         - Electronic gadgets
         - Product recommendations
-        - General shopping questions
 
         Answer in simple and friendly language.
 
-        Customer: {user_message}
+        Customer: {message}
         """
 
-        result = model.generate_content(prompt)
-        bot_reply = result.text
+        response = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=prompt
+        )
 
         return jsonify({
-            "reply": bot_reply,
-            "response": bot_reply
+            "reply": response.text or "Please try again."
         })
 
     except Exception as e:
-        print("GEMINI API ERROR:", repr(e))
-
+        print("GEMINI ERROR:", repr(e))
         return jsonify({
-            "reply": "Sorry, something went wrong. Please try again.",
-            "response": "Sorry, something went wrong. Please try again."
+            "reply": "Sorry, something went wrong. Please try again."
         }), 500
 
 
@@ -78,5 +68,4 @@ if __name__ == "__main__":
         host="0.0.0.0",
         port=int(os.environ.get("PORT", 5000))
     )
-
 
